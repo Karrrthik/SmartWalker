@@ -3,11 +3,14 @@ import { useEffect, useRef, useState } from "react";
 
 export default function SerialMonitor({ serialLog, onSendData }) {
   const logEndRef = useRef(null);
+  const containerRef = useRef(null);
   const [inputValue, setInputValue] = useState("");
 
   useEffect(() => {
-    // Auto-scroll to bottom when new logs arrive
-    logEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    // Auto-scroll to bottom within the container only
+    if (containerRef.current) {
+      containerRef.current.scrollTop = containerRef.current.scrollHeight;
+    }
   }, [serialLog]);
 
   const handleSend = () => {
@@ -26,6 +29,7 @@ export default function SerialMonitor({ serialLog, onSendData }) {
   return (
     <div>
       <div
+        ref={containerRef}
         style={{
           background: "#1f2933",
           border: "1px solid #9ca3af",

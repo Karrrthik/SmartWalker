@@ -87,10 +87,9 @@ const SerialReader = forwardRef(({ onDataReceived, onLogUpdate }, ref) => {
         for (let line of lines) {
           line = line.trim();
           if (line) {
-            // Add to serial log display
-            const newLog = [...serialLog.slice(-49), line]; // Keep last 50 lines
-            setSerialLog(newLog);
-            if (onLogUpdate) onLogUpdate(newLog);
+            // Add to serial log display - keep all lines, don't limit
+            setSerialLog(prev => [...prev, line]);
+            if (onLogUpdate) onLogUpdate(prev => [...prev, line]);
             parseSerialData(line);
           }
         }
