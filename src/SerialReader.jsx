@@ -1,14 +1,22 @@
 // src/SerialReader.jsx
 import { useState, useEffect, useRef } from "react";
+import { LowPassFilter } from "./LowPassFilter";
 
-export default function SerialReader({ onDataReceived }) {
+export default function SerialReader({ onDataReceived, onLogUpdate }) {
   const [port, setPort] = useState(null);
   const [isConnected, setIsConnected] = useState(false);
   const [error, setError] = useState(null);
+  const [serialLog, setSerialLog] = useState([]);
   const readerRef = useRef(null);
   const keepReadingRef = useRef(true);
   const maxValueRef = useRef({ tl: 1, tr: 1, bl: 1, br: 1 }); // Track the maximum sensor value seen so far for each quadrant
   const logFileHandleRef = useRef(null); // File handle for logging
+  const filtersRef = useRef({
+    tl: new LowPassFilter(0.2),
+    tr: new LowPassFilter(0.2),
+    bl: new LowPassFilter(0.2),
+    br: new LowPassFilter(0.2),
+  }); // Low-pass filters for each quadrant
 
   const connectToSerial = async () => {
     try {
@@ -58,6 +66,10 @@ export default function SerialReader({ onDataReceived }) {
         for (let line of lines) {
           line = line.trim();
           if (line) {
+            // Add to serial log display
+            const newLog = [...serialLog.slice(-49), line]; // Keep last 50 lines
+            setSerialLog(newLog);
+            if (onLogUpdate) onLogUpdate(newLog);
             parseSerialData(line);
           }
         }
@@ -197,8 +209,10 @@ export default function SerialReader({ onDataReceived }) {
       setIsConnected(false);
     }
     
-    // Clear log file reference
+    // Clear log file reference and serial log
     logFileHandleRef.current = null;
+    setSerialLog([]);
+    if (onLogUpdate) onLogUpdate([]);
   };
 
   useEffect(() => {

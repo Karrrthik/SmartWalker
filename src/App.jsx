@@ -5,6 +5,7 @@ import './App.css'
 import React, { useState } from "react";
 import ForceQuadrantView from "./ForceQuadrantView";
 import SerialReader from "./SerialReader";
+import SerialMonitor from "./SerialMonitor";
 
 export default function App() {
   const [forces, setForces] = useState({
@@ -15,6 +16,7 @@ export default function App() {
   });
   
   const [useSerial, setUseSerial] = useState(false);
+  const [serialLog, setSerialLog] = useState([]);
 
   function handleChange(quadrant, value) {
     setForces((prev) => ({
@@ -37,6 +39,7 @@ export default function App() {
         background: "#111827",
         color: "#f9fafb",
         fontFamily: "system-ui, -apple-system, BlinkMacSystemFont, sans-serif",
+        padding: "20px",
       }}
     >
       <div
@@ -45,8 +48,7 @@ export default function App() {
           padding: 32,
           borderRadius: 16,
           boxShadow: "0 20px 40px rgba(0,0,0,0.35)",
-          maxWidth: 700,
-          width: "90%",
+          width: "100%",
         }}
       >
         <h1 style={{ fontSize: 20, marginBottom: 8 }}>
@@ -76,9 +78,11 @@ export default function App() {
           </label>
         </div>
 
-        {useSerial && <SerialReader onDataReceived={handleSerialData} />}
+        {useSerial && <SerialReader onDataReceived={handleSerialData} onLogUpdate={setSerialLog} />}
 
         <ForceQuadrantView forces={forces} />
+
+        <SerialMonitor serialLog={serialLog} />
 
         {/* Quick sliders just for playing with it */}
         {!useSerial && (

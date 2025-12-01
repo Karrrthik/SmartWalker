@@ -32,7 +32,7 @@ export default function ForceQuadrantView({ forces }) {
   const opBR = baseOpacity + scaleOpacity * fBR;
 
   return (
-    <div style={{ width: "100%", maxWidth: 600 }}>
+    <div style={{ width: "100%" }}>
       <svg
         viewBox="0 0 100 100"
         style={{
