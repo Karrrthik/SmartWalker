@@ -1,13 +1,14 @@
 // src/SerialReader.jsx
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useImperativeHandle, forwardRef } from "react";
 import { LowPassFilter } from "./LowPassFilter";
 
-export default function SerialReader({ onDataReceived, onLogUpdate }) {
+const SerialReader = forwardRef(({ onDataReceived, onLogUpdate }, ref) => {
   const [port, setPort] = useState(null);
   const [isConnected, setIsConnected] = useState(false);
   const [error, setError] = useState(null);
   const [serialLog, setSerialLog] = useState([]);
   const readerRef = useRef(null);
+  const writerRef = useRef(null);
   const keepReadingRef = useRef(true);
   const maxValueRef = useRef({ tl: 1, tr: 1, bl: 1, br: 1 }); // Track the maximum sensor value seen so far for each quadrant
   const logFileHandleRef = useRef(null); // File handle for logging
@@ -17,6 +18,26 @@ export default function SerialReader({ onDataReceived, onLogUpdate }) {
     bl: new LowPassFilter(0.2),
     br: new LowPassFilter(0.2),
   }); // Low-pass filters for each quadrant
+
+  const sendData = async (data) => {
+    if (!port || !isConnected) return;
+    
+    try {
+      const writer = port.writable.getWriter();
+      writerRef.current = writer;
+      await writer.write(new TextEncoder().encode(data + '\n'));
+      writer.releaseLock();
+      writerRef.current = null;
+    } catch (err) {
+      console.error("Error sending data:", err);
+      setError(err.message);
+    }
+  };
+
+  // Expose sendData to parent component
+  useImperativeHandle(ref, () => ({
+    sendData
+  }));
 
   const connectToSerial = async () => {
     try {
@@ -268,4 +289,6 @@ export default function SerialReader({ onDataReceived, onLogUpdate }) {
       )}
     </div>
   );
-}
+});
+
+export default SerialReader;

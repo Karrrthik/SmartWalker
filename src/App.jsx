@@ -2,7 +2,7 @@
 import './App.css'
 
 // src/App.jsx
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import ForceQuadrantView from "./ForceQuadrantView";
 import SerialReader from "./SerialReader";
 import SerialMonitor from "./SerialMonitor";
@@ -17,6 +17,7 @@ export default function App() {
   
   const [useSerial, setUseSerial] = useState(false);
   const [serialLog, setSerialLog] = useState([]);
+  const serialReaderRef = useRef(null);
 
   function handleChange(quadrant, value) {
     setForces((prev) => ({
@@ -27,6 +28,12 @@ export default function App() {
   
   function handleSerialData(data) {
     setForces(data);
+  }
+
+  function handleSendData(data) {
+    if (serialReaderRef.current?.sendData) {
+      serialReaderRef.current.sendData(data);
+    }
   }
 
   return (
@@ -78,11 +85,11 @@ export default function App() {
           </label>
         </div>
 
-        {useSerial && <SerialReader onDataReceived={handleSerialData} onLogUpdate={setSerialLog} />}
+        {useSerial && <SerialReader ref={serialReaderRef} onDataReceived={handleSerialData} onLogUpdate={setSerialLog} />}
 
         <ForceQuadrantView forces={forces} />
 
-        <SerialMonitor serialLog={serialLog} />
+        <SerialMonitor serialLog={serialLog} onSendData={handleSendData} />
 
         {/* Quick sliders just for playing with it */}
         {!useSerial && (
