@@ -146,32 +146,17 @@ const SerialReader = forwardRef(({ onDataReceived, onLogUpdate }, ref) => {
     try {
       // Expected format: "tl,tr,bl,br" or JSON like {"tl":20,"tr":40,"bl":10,"br":30}
       let rawValues = null;
-      
-      if (data.startsWith('{')) {
-        // JSON format
-        const parsed = JSON.parse(data);
-        if (parsed.tl !== undefined && parsed.tr !== undefined && 
-            parsed.bl !== undefined && parsed.br !== undefined) {
-          rawValues = {
-            tl: Math.max(0, Number(parsed.tl)),
-            tr: Math.max(0, Number(parsed.tr)),
-            bl: Math.max(0, Number(parsed.bl)),
-            br: Math.max(0, Number(parsed.br)),
-          };
-        }
-        // If format is invalid, silently ignore and keep old values
-      } else {
-        // CSV format: "tl,tr,bl,br"
-        const values = data.split(',').map(v => parseFloat(v.trim()));
-        if (values.length === 4 && values.every(v => !isNaN(v))) {
-          rawValues = {
-            tl: Math.max(0, values[0]),
-            tr: Math.max(0, values[1]),
-            bl: Math.max(0, values[2]),
-            br: Math.max(0, values[3]),
-          };
-        }
-        // If format is invalid, silently ignore and keep old values
+    
+      // If format is invalid, silently ignore and keep old values
+      // CSV format: "tl,tr,bl,br"
+      const values = data.split(',').map(v => parseFloat(v.trim()));
+      if (values.length === 4 && values.every(v => !isNaN(v))) {
+        rawValues = {
+          tl: Math.max(0, values[0]),
+          tr: Math.max(0, values[1]),
+          bl: Math.max(0, values[2]),
+          br: Math.max(0, values[3]),
+        };
       }
       
       if (rawValues) {
