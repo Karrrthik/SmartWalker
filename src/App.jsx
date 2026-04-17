@@ -2,10 +2,10 @@
 import './App.css'
 
 // src/App.jsx
-import React, { useState, useRef } from "react";
+import React, { useState, useEffect } from "react";
 import ForceQuadrantView from "./ForceQuadrantView";
-import SerialReader from "./SerialReader";
-import SerialMonitor from "./SerialMonitor";
+import WebSocketReader from "./WebSocketReader";
+import PositionGraph from "./PositionGraph";
 
 export default function App() {
   const [forces, setForces] = useState({
@@ -15,9 +15,8 @@ export default function App() {
     br: 1,
   });
   
-  const [useSerial, setUseSerial] = useState(false);
-  const [serialLog, setSerialLog] = useState([]);
-  const serialReaderRef = useRef(null);
+  // "manual" | "websocket"
+  const [inputMode, setInputMode] = useState("manual");
 
   function handleChange(quadrant, value) {
     setForces((prev) => ({
@@ -26,45 +25,39 @@ export default function App() {
     }));
   }
   
-  function handleSerialData(data) {
+  function handleData(data) {
     setForces(data);
   }
 
-  function handleSendData(data) {
-    if (serialReaderRef.current?.sendData) {
-      serialReaderRef.current.sendData(data);
-    }
-  }
+  // Compute center-of-load position, same formula as ForceQuadrantView
+  // Raw values range 25–75 (quadrant centers), remap to 0–100 for graphs
+  const { tl, tr, bl, br } = forces;
+  const sum = tl + tr + bl + br || 1;
+  const rawCx = (tl * 25 + tr * 75 + bl * 25 + br * 75) / sum;
+  const rawCy = (tl * 25 + tr * 25 + bl * 75 + br * 75) / sum;
+  const cx = Math.max(0, Math.min(100, (rawCx - 25) * 2));
+  const cy = Math.max(0, Math.min(100, (rawCy - 25) * 2));
+
+  // Map 0–100 to -1–1 for the position graphs
+  const xNorm = (cx / 50) - 1;
+  const yNorm = ((100 - cy) / 50) - 1;
+
+  const [xHistory, setXHistory] = useState([xNorm]);
+  const [yHistory, setYHistory] = useState([yNorm]);
+
+  useEffect(() => {
+    setXHistory((prev) => [...prev.slice(-99), xNorm]);
+    setYHistory((prev) => [...prev.slice(-99), yNorm]);
+  }, [forces]);
 
   return (
-    <div
-      style={{
-        minHeight: "100vh",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        background: "#111827",
-        color: "#f9fafb",
-        fontFamily: "system-ui, -apple-system, BlinkMacSystemFont, sans-serif",
-        padding: "20px",
-      }}
-    >
-      <div
-        style={{
-          background: "#1f2933",
-          padding: 32,
-          borderRadius: 16,
-          boxShadow: "0 20px 40px rgba(0,0,0,0.35)",
-          width: "100%",
-        }}
-      >
-        <h1 style={{ fontSize: 20, marginBottom: 8 }}>
-          Walker Load Balance
-        </h1>
+    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 32, alignItems: "start" }}>
+      <div>
+      <h1 style={{ fontSize: 24 }}>Walker Load Balance</h1>
         <p
           style={{
-            fontSize: 13,
-            color: "#9ca3af",
+            fontSize: 14,
+            color: "#6b7280",
             marginBottom: 16,
           }}
         >
@@ -72,27 +65,40 @@ export default function App() {
           load. Dot shows overall center-of-load.
         </p>
 
-        {/* Toggle between Serial and Manual mode */}
-        <div style={{ marginBottom: 16 }}>
-          <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13 }}>
+        {/* Toggle between input modes */}
+        <div style={{ marginBottom: 16, display: "flex", gap: 16, fontSize: 13 }}>
+          <label style={{ display: "flex", alignItems: "center", gap: 6 }}>
             <input
-              type="checkbox"
-              checked={useSerial}
-              onChange={(e) => setUseSerial(e.target.checked)}
+              type="radio"
+              name="inputMode"
+              value="manual"
+              checked={inputMode === "manual"}
+              onChange={(e) => setInputMode(e.target.value)}
               style={{ cursor: "pointer" }}
             />
-            Use Serial Input from Arduino
+            Manual
+          </label>
+          <label style={{ display: "flex", alignItems: "center", gap: 6 }}>
+            <input
+              type="radio"
+              name="inputMode"
+              value="websocket"
+              checked={inputMode === "websocket"}
+              onChange={(e) => setInputMode(e.target.value)}
+              style={{ cursor: "pointer" }}
+            />
+            WebSocket (BLE Bridge)
           </label>
         </div>
 
-        {useSerial && <SerialReader ref={serialReaderRef} onDataReceived={handleSerialData} onLogUpdate={setSerialLog} />}
+        {inputMode === "websocket" && (
+          <WebSocketReader onDataReceived={handleData} />
+        )}
 
         <ForceQuadrantView forces={forces} />
 
-        <SerialMonitor serialLog={serialLog} onSendData={handleSendData} />
-
         {/* Quick sliders just for playing with it */}
-        {!useSerial && (
+        {inputMode === "manual" && (
           <div
             style={{
               marginTop: 16,
@@ -148,6 +154,10 @@ export default function App() {
           </label>
           </div>
         )}
+      </div>
+      <div style={{ display: "flex", flexDirection: "column", gap: 24, paddingTop: 8 }}>
+        <PositionGraph data={xHistory} label="X Position (left ↔ right)" yTopLabel="right" yBottomLabel="left" />
+        <PositionGraph data={yHistory} label="Y Position (front ↔ back)" yTopLabel="front" yBottomLabel="back" />
       </div>
     </div>
   );
